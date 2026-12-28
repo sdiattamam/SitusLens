@@ -289,7 +289,8 @@ seen.add(el);
 const node = $(el);
 const heading =
 node.find('h1, h2, h3').first().text().replace(/\s+/g, ' ').trim().slice(0, 90) ||
-(type === 'header' ? 'Navigasi & Identitas Utama' : type === 'footer' ? 'Footer & Tautan Sekunder' : type === 'nav' ? 'Menu Navigasi' : Blok ${type} ${idx + 1});
+(type === 'header' ? 'Navigasi & Identitas Utama' : type === 'footer' ? 'Footer & Tautan Sekunder' : type === 'nav' ? 'Menu Navigasi' : 'Blok ' + type + ' ' + (idx + 1));
+);
 const summary = node.find('p').first().text().replace(/\s+/g, ' ').trim().slice(0, 160);
 const childItems: string[] = [];
 const itemNodes = type === 'header' || type === 'nav' || type === 'footer' ? node.find('a').slice(0, 5) : node.find('h3, h4, li, button').slice(0, 4);
@@ -530,7 +531,7 @@ return res.status(400).json({ ok: false, error: 'Jalankan analisis situs terlebi
 try {
 const prompt = [
 'Susun Blueprint Arsitektur Web (termasuk rancangan database SQL, tech stack, dan prompt siap pakai untuk AI Studio/Claude) dalam Bahasa Indonesia berdasarkan data analisis berikut:',
-goal ? Tujuan tambahan pengguna: ${String(goal).slice(0, 320)} : '',
+goal ? 'Tujuan tambahan pengguna: ' + String(goal).slice(0, 320) : '',
 JSON.stringify({
 url: analysis.url,
 title: analysis.title,
@@ -571,7 +572,7 @@ res.sendFile(path.join(distDir, 'index.html'));
 });
 }
 app.listen(PORT, '0.0.0.0', () => {
-console.log(SitusLens server listening on http://0.0.0.0:${PORT});
+console.log('SitusLens server listening on http://0.0.0:' + PORT);
 });
 }
 start().catch((err) => {
