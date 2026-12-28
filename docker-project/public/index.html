@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SitusLens — Web Source Code Analyzer &amp; AI Blueprint Generator</title>
+  <style>
+    :root {
+      --canvas: #f6f8fb;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --code-bg: #0f172a;
+      --code-ink: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px 60px; }
+    .hero h1 { font-size: clamp(24px, 3vw, 34px); margin: 0 0 8px; letter-spacing: -0.02em; }
+    .hero p { color: var(--muted); margin: 0 0 20px; max-width: 68ch; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input[type="url"], select {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+    input[type="url"] { flex: 1; min-width: 240px; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .error {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .metric {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    .metric-label { font-size: 12px; color: var(--muted); }
+    .metric-val { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .preview-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #e2e8f0;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+    .preview-box img { display: block; width: 100%; height: auto; }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      padding: 16px;
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 460px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .hidden { display: none; }
+    .meta-line { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">SitusLens</div>
+    <div class="actions">
+      <button id="btnDownloadPng" disabled>Unduh PNG</button>
+      <button id="btnDownloadHtml" disabled>Unduh HTML</button>
+      <button id="btnDownloadMd" class="primary" disabled>Unduh Blueprint .md</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Web Source Code Analyzer &amp; AI Blueprint Generator</h1>
+      <p>Masukkan URL situs publik untuk menangkap screenshot halaman penuh melalui Puppeteer, mengekstrak struktur DOM, dan menghasilkan blueprint arsitektur AI siap pakai.</p>
+    </section>
+
+    <section class="panel">
+      <form id="analyzeForm" class="form-row">
+        <input id="urlInput" type="url" required placeholder="https://example.com" value="https://example.com" />
+        <select id="viewportSelect" aria-label="Viewport">
+          <option value="desktop">Desktop (1440px)</option>
+          <option value="mobile">Mobile (390px)</option>
+        </select>
+        <button id="btnAnalyze" type="submit" class="primary">Analisis &amp; Tangkap Screenshot</button>
+        <button id="btnBlueprint" type="button" disabled>Buat Blueprint AI</button>
+      </form>
+      <div id="errorBox" class="error hidden"></div>
+      <div id="metricsRow" class="metrics hidden"></div>
+    </section>
+
+    <section id="resultSection" class="hidden">
+      <div class="tabs">
+        <button class="tab active" data-tab="preview">Pratinjau Screenshot</button>
+        <button class="tab" data-tab="structure">Struktur &amp; SEO</button>
+        <button class="tab" data-tab="source">Kode Sumber HTML</button>
+        <button class="tab" data-tab="blueprint">Blueprint AI</button>
+      </div>
+
+      <div id="tab-preview" class="panel">
+        <div id="previewMeta" class="meta-line"></div>
+        <div class="preview-box">
+          <img id="screenshotImg" alt="Pratinjau screenshot halaman web" />
+        </div>
+      </div>
+
+      <div id="tab-structure" class="panel hidden">
+        <div id="structureContent" class="grid"></div>
+      </div>
+
+      <div id="tab-source" class="panel hidden">
+        <pre id="sourceCode"></pre>
+      </div>
+
+      <div id="tab-blueprint" class="panel hidden">
+        <div id="blueprintContent">Klik "Buat Blueprint AI" setelah analisis selesai.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = { data: null, blueprint: null };
+
+    const form = document.getElementById('analyzeForm');
+    const urlInput = document.getElementById('urlInput');
+    const viewportSelect = document.getElementById('viewportSelect');
+    const btnAnalyze = document.getElementById('btnAnalyze');
+    const btnBlueprint = document.getElementById('btnBlueprint');
+    const btnDownloadPng = document.getElementById('btnDownloadPng');
+    const btnDownloadHtml = document.getElementById('btnDownloadHtml');
+    const btnDownloadMd = document.getElementById('btnDownloadMd');
+    const errorBox = document.getElementById('errorBox');
+    const metricsRow = document.getElementById('metricsRow');
+    const resultSection = document.getElementById('resultSection');
+
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.remove('hidden');
+    }
+    function clearError() {
+      errorBox.textContent = '';
+      errorBox.classList.add('hidden');
+    }
+    function downloadBlob(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function createMetric(label, value) {
+      const wrap = document.createElement('div');
+      wrap.className = 'metric';
+      const l = document.createElement('div');
+      l.className = 'metric-label';
+      l.textContent = label;
+      const v = document.createElement('div');
+      v.className = 'metric-val';
+      v.textContent = String(value);
+      wrap.append(l, v);
+      return wrap;
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      ['preview', 'structure', 'source', 'blueprint'].forEach((id) => {
+        document.getElementById('tab-' + id).classList.toggle('hidden', id !== tabName);
+      });
+    }
+
+    document.querySelectorAll('.tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError();
+      btnAnalyze.disabled = true;
+      btnAnalyze.textContent = 'Menganalisis...';
+      try {
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: urlInput.value.trim(),
+            viewport: viewportSelect.value,
+            fullPage: true,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.error || 'Analisis gagal.');
+
+        state.data = json;
+        state.blueprint = null;
+
+        const a = json.analysis;
+        metricsRow.replaceChildren(
+          createMetric('Elemen DOM', a.totalElements),
+          createMetric('Ukuran HTML', (a.bytes / 1024).toFixed(1) + ' KB'),
+          createMetric('Stylesheet', a.stylesheets.length),
+          createMetric('Skrip', a.scripts.length),
+          createMetric('Gambar', a.imagesCount),
+          createMetric('Tautan', a.links.total),
+        );
+        metricsRow.classList.remove('hidden');
+
+        document.getElementById('previewMeta').textContent =
+          a.title + ' · ' + a.url + ' · HTTP ' + json.statusCode;
+        document.getElementById('screenshotImg').src = json.screenshotDataUrl;
+        document.getElementById('sourceCode').textContent = a.htmlSnippet;
+
+        const struct = document.getElementById('structureContent');
+        struct.replaceChildren();
+        const addInfoBlock = (heading, items) => {
+          const box = document.createElement('div');
+          const h = document.createElement('h3');
+          h.textContent = heading;
+          const ul = document.createElement('ul');
+          items.forEach((txt) => {
+            const li = document.createElement('li');
+            li.textContent = txt;
+            ul.appendChild(li);
+          });
+          box.append(h, ul);
+          struct.appendChild(box);
+        };
+        addInfoBlock('Metadata & Tech Stack', [
+          'Judul: ' + a.title,
+          'Deskripsi: ' + (a.description || '-'),
+          'Bahasa: ' + a.lang,
+          'Tech Stack: ' + (a.techStack.join(', ') || 'Tidak terdeteksi'),
+        ]);
+        addInfoBlock('Hierarki Heading', a.headings.slice(0, 10).map((h) => h.tag + ': ' + h.text));
+
+        btnBlueprint.disabled = false;
+        btnDownloadPng.disabled = false;
+        btnDownloadHtml.disabled = false;
+        btnDownloadMd.disabled = true;
+        resultSection.classList.remove('hidden');
+        switchTab('preview');
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btnAnalyze.disabled = false;
+        btnAnalyze.textContent = 'Analisis & Tangkap Screenshot';
+      }
+    });
+
+    btnBlueprint.addEventListener('click', async () => {
+      if (!state.data) return;
+      clearError();
+      btnBlueprint.disabled = true;
+      btnBlueprint.textContent = 'Menyusun Blueprint...';
+      try {
+        const res = await fetch('/api/blueprint', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ analysis: state.data.analysis }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.error || 'Gagal membuat blueprint.');
+        state.blueprint = json.blueprint;
+
+        const pre = document.createElement('pre');
+        pre.textContent = state.blueprint.blueprintMarkdown;
+        document.getElementById('blueprintContent').replaceChildren(pre);
+        btnDownloadMd.disabled = false;
+        switchTab('blueprint');
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        btnBlueprint.disabled = false;
+        btnBlueprint.textContent = 'Buat Blueprint AI';
+      }
+    });
+
+    btnDownloadPng.addEventListener('click', () => {
+      if (!state.data?.screenshotDataUrl) return;
+      const a = document.createElement('a');
+      a.href = state.data.screenshotDataUrl;
+      a.download = 'screenshot-' + Date.now() + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    btnDownloadHtml.addEventListener('click', () => {
+      if (!state.data?.analysis?.htmlSnippet) return;
+      downloadBlob(state.data.analysis.htmlSnippet, 'source-' + Date.now() + '.html', 'text/html;charset=utf-8');
+    });
+
+    btnDownloadMd.addEventListener('click', () => {
+      if (!state.blueprint?.blueprintMarkdown) return;
+      downloadBlob(state.blueprint.blueprintMarkdown, 'blueprint-' + Date.now() + '.md', 'text/markdown;charset=utf-8');
+    });
+  </script>
+</body>
+</html>

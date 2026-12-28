@@ -1,0 +1,6 @@
+{
+  "name": "SitusLens",
+  "description": "Web Source Code Analyzer & AI Blueprint Generator dengan pratinjau screenshot, tombol unduh, dan ekspor proyek Node.js Express Puppeteer 4 file siap deploy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
