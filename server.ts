@@ -208,7 +208,7 @@ app.post('/api/blueprint', requireLicense, async (req, res) => {
     const ai = new GoogleGenAI({ apiKey });
     const prompt = 'Buat Blueprint Arsitektur Web, skema database SQL, dan prompt siap pakai untuk AI Studio/Claude dalam JSON (fields: summary, architecture {frontend, backend, styling, dataLayer, deployment}, folderStructure [], components [{name, purpose, layer, priority}], apiEndpoints [], roadmap [], recommendations [{category, finding, action}], blueprintMarkdown). Data: ' + JSON.stringify({ url: analysis.url, title: analysis.title, techStack: analysis.techStack, headings: analysis.headings, goal });
     const resp = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
       contents: prompt,
       config: { responseMimeType: 'application/json' },
     });
