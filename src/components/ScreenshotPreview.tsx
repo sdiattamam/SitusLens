@@ -5,7 +5,10 @@ import { renderBlueprintScreenshot } from '../utils/screenshotCanvas';
 import { downloadDataUrl, downloadTextFile, formatBytes, slugifyHostname } from '../utils/downloads';
 
 interface ScreenshotPreviewProps {
-  analysis: PageAnalysis;
+  analysis: PageAnalysis & {
+    desktopScreenshot?: string;
+    mobileScreenshot?: string;
+  };
   onOpenDeploy: () => void;
 }
 
@@ -14,10 +17,19 @@ export function ScreenshotPreview({ analysis, onOpenDeploy }: ScreenshotPreviewP
   const [mode, setMode] = useState<'visual' | 'sandbox'>('visual');
   const [pngUrl, setPngUrl] = useState<string>('');
 
+  const realScreenshot =
+    viewport === 'desktop' ? analysis.desktopScreenshot : analysis.mobileScreenshot;
+
   useEffect(() => {
-    const rendered = renderBlueprintScreenshot(analysis, viewport);
-    setPngUrl(rendered);
-  }, [analysis, viewport]);
+    // Prioritaskan foto screenshot asli dari Puppeteer jika tersedia
+    if (realScreenshot) {
+      setPngUrl(realScreenshot);
+    } else {
+      // Fallback ke diagram wireframe jika pengguna hanya menempel kode HTML manual
+      const rendered = renderBlueprintScreenshot(analysis, viewport);
+      setPngUrl(rendered);
+    }
+  }, [analysis, viewport, realScreenshot]);
 
   const slug = slugifyHostname(analysis.url);
 
@@ -84,7 +96,7 @@ export function ScreenshotPreview({ analysis, onOpenDeploy }: ScreenshotPreviewP
               }`}
             >
               <ImageIcon className="h-3.5 w-3.5" />
-              Blueprint PNG
+              {realScreenshot ? 'Screenshot Asli' : 'Blueprint PNG'}
             </button>
             <button
               type="button"
@@ -156,17 +168,19 @@ export function ScreenshotPreview({ analysis, onOpenDeploy }: ScreenshotPreviewP
         </div>
       </div>
 
-      {/* Helpful Deployment Note */}
+      {/* Status Footer */}
       <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
         <p>
-          Pratinjau di atas dibuat langsung dari struktur DOM yang diparsing. Untuk tangkapan screenshot Chromium halaman penuh dengan render CSS/JS eksternal identik, jalankan paket Docker Puppeteer yang sudah disiapkan.
+          {realScreenshot
+            ? 'Pratinjau di atas dirender langsung menggunakan browser Chromium (Puppeteer) sesuai tampilan asli situs target.'
+            : 'Mode input HTML manual: menampilkan kerangka visual struktur DOM.'}
         </p>
         <button
           type="button"
           onClick={onOpenDeploy}
           className="text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF] underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
         >
-          Lihat Dockerfile Puppeteer
+          Lihat Paket Proyek
         </button>
       </div>
     </div>
