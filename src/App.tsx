@@ -49,7 +49,6 @@ export default function App() {
   const [loadingDeployFiles, setLoadingDeployFiles] = useState(false);
   const [deployError, setDeployError] = useState('');
 
-  // Cek status lisensi server saat pertama kali dibuka
   useEffect(() => {
     fetch('/api/health')
       .then((res) => res.json())
@@ -82,7 +81,6 @@ export default function App() {
       });
   }, []);
 
-  // Muat berkas deploy setelah lisensi terverifikasi
   useEffect(() => {
     if (!licenseVerified) return;
     let active = true;
@@ -207,7 +205,6 @@ export default function App() {
     }
   };
 
-  // Tampilan Loading Awal
   if (licenseRequired === null) {
     return (
       <div className="min-h-screen bg-[#F6F8FB] flex items-center justify-center">
@@ -216,7 +213,6 @@ export default function App() {
     );
   }
 
-  // Tampilan Layar Kunci Kode Lisensi Pembeli
   if (licenseRequired && !licenseVerified) {
     return (
       <div className="min-h-screen bg-[#F6F8FB] flex items-center justify-center px-4">
@@ -258,13 +254,13 @@ export default function App() {
               {verifyingLicense ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-Memverifikasi...
-</>
-) : (
-<>
-Aktifkan & Masuk
-
-</>
+                  Memverifikasi...
+                </>
+              ) : (
+                <>
+                  Aktifkan &amp; Masuk
+                  <ArrowRight className="h-4 w-4" />
+                </>
 )}
 
 
@@ -446,19 +442,20 @@ Powered by Puppeteer & Gemini AI
 
 );
 }
+interface EmptyWorkspaceStateProps {
+title: string;
+description: string;
+onSample: () => void;
+onDeploy: () => void;
+deployFiles: DeployFile[];
+}
 function EmptyWorkspaceState({
 title,
 description,
 onSample,
 onDeploy,
 deployFiles,
-}: {
-title: string;
-description: string;
-onSample: () => void;
-onDeploy: () => void;
-deployFiles: DeployFile[];
-}) {
+}: EmptyWorkspaceStateProps) {
 return (
 
 
