@@ -9,10 +9,10 @@ ENV NODE_ENV=production \
     PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
 
-# Salin package.json dan install seluruh dependencies (termasuk vite & tsx)
+# Salin package.json dan install seluruh dependencies (dengan --legacy-peer-deps)
 COPY package*.json ./
-RUN npm install --include=dev --no-audit --no-fund && \
-    npm install puppeteer --no-save
+RUN npm install --include=dev --legacy-peer-deps --no-audit --no-fund && \
+    npm install puppeteer --legacy-peer-deps --no-save
 
 # Salin seluruh kode proyek
 COPY . .
