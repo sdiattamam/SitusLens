@@ -289,7 +289,7 @@ seen.add(el);
 const node = $(el);
 const heading =
 node.find('h1, h2, h3').first().text().replace(/\s+/g, ' ').trim().slice(0, 90) ||
-(type === 'header' ? 'Navigasi & Identitas Utama' : type === 'footer' ? 'Footer & Tautan Sekunder' : type === 'nav' ? 'Menu Navigasi' : 'Blok ' + type + ' ' + (idx + 1));
+(type === 'header' ? 'Navigasi & Identitas Utama' : type === 'footer' ? 'Footer & Tautan Sekunder' : type === 'nav' ? 'Menu Navigasi' : 'Blok ' + type + ' ' + (idx + 1);
 );
 const summary = node.find('p').first().text().replace(/\s+/g, ' ').trim().slice(0, 160);
 const childItems: string[] = [];
