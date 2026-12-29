@@ -220,71 +220,84 @@ app.post('/api/blueprint', requireLicense, async (req, res) => {
         colors: analysis.colors,
       });
 
-    const resp = await ai.models.generateContent({
-      model: 'gemini-3.5-flash-lite',
-      contents: prompt,
-      config: {
-        systemInstruction:
-          'Anda adalah principal software architect. Kembalikan JSON valid sesuai skema yang diminta. Pada field blueprintMarkdown, tulis dokumen spesifikasi lengkap beserta rancangan database SQL dan prompt siap pakai untuk Google AI Studio / Claude.',
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'OBJECT',
-          properties: {
-            summary: { type: 'STRING' },
-            architecture: {
+        const models = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite'];
+    let resp: any = null;
+    let lastError: any = null;
+
+    for (const modelName of models) {
+      try {
+        resp = await ai.models.generateContent({
+          model: modelName,
+          contents: prompt,
+          config: {
+            systemInstruction:
+              'Anda adalah principal software architect. Kembalikan JSON valid sesuai skema yang diminta. Pada field blueprintMarkdown, tulis dokumen spesifikasi lengkap beserta rancangan database SQL dan prompt siap pakai untuk Google AI Studio / Claude.',
+            responseMimeType: 'application/json',
+            responseSchema: {
               type: 'OBJECT',
               properties: {
-                frontend: { type: 'STRING' },
-                backend: { type: 'STRING' },
-                styling: { type: 'STRING' },
-                dataLayer: { type: 'STRING' },
-                deployment: { type: 'STRING' },
-              },
-              required: ['frontend', 'backend', 'styling', 'dataLayer', 'deployment'],
-            },
-            folderStructure: { type: 'ARRAY', items: { type: 'STRING' } },
-            components: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  name: { type: 'STRING' },
-                  purpose: { type: 'STRING' },
-                  layer: { type: 'STRING' },
-                  priority: { type: 'STRING' },
+                summary: { type: 'STRING' },
+                architecture: {
+                  type: 'OBJECT',
+                  properties: {
+                    frontend: { type: 'STRING' },
+                    backend: { type: 'STRING' },
+                    styling: { type: 'STRING' },
+                    dataLayer: { type: 'STRING' },
+                    deployment: { type: 'STRING' },
+                  },
+                  required: ['frontend', 'backend', 'styling', 'dataLayer', 'deployment'],
                 },
-                required: ['name', 'purpose', 'layer', 'priority'],
-              },
-            },
-            apiEndpoints: { type: 'ARRAY', items: { type: 'STRING' } },
-            roadmap: { type: 'ARRAY', items: { type: 'STRING' } },
-            recommendations: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  category: { type: 'STRING' },
-                  finding: { type: 'STRING' },
-                  action: { type: 'STRING' },
+                folderStructure: { type: 'ARRAY', items: { type: 'STRING' } },
+                components: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      name: { type: 'STRING' },
+                      purpose: { type: 'STRING' },
+                      layer: { type: 'STRING' },
+                      priority: { type: 'STRING' },
+                    },
+                    required: ['name', 'purpose', 'layer', 'priority'],
+                  },
                 },
-                required: ['category', 'finding', 'action'],
+                apiEndpoints: { type: 'ARRAY', items: { type: 'STRING' } },
+                roadmap: { type: 'ARRAY', items: { type: 'STRING' } },
+                recommendations: {
+                  type: 'ARRAY',
+                  items: {
+                    type: 'OBJECT',
+                    properties: {
+                      category: { type: 'STRING' },
+                      finding: { type: 'STRING' },
+                      action: { type: 'STRING' },
+                    },
+                    required: ['category', 'finding', 'action'],
+                  },
+                },
+                blueprintMarkdown: { type: 'STRING' },
               },
+              required: [
+                'summary',
+                'architecture',
+                'folderStructure',
+                'components',
+                'apiEndpoints',
+                'roadmap',
+                'recommendations',
+                'blueprintMarkdown',
+              ],
             },
-            blueprintMarkdown: { type: 'STRING' },
           },
-          required: [
-            'summary',
-            'architecture',
-            'folderStructure',
-            'components',
-            'apiEndpoints',
-            'roadmap',
-            'recommendations',
-            'blueprintMarkdown',
-          ],
-        },
-      },
-    });
+        });
+        if (resp) break;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+
+    if (!resp) throw lastError || new Error('Semua model AI sedang sibuk, coba beberapa detik lagi.');
 
     const raw = JSON.parse(resp.text || '{}');
     const safeBlueprint = {
