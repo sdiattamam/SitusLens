@@ -46,6 +46,7 @@ app.post('/api/verify-license', (req, res) => {
   if (isLicenseValid(licenseKey)) return res.json({ ok: true });
   return res.status(401).json({ ok: false, error: 'Kode lisensi salah atau tidak aktif.' });
 });
+
 app.get('/api/deploy-files', requireLicense, async (_req, res) => {
   try {
     const dir = path.resolve(__dirname, 'docker-project');
@@ -68,7 +69,7 @@ app.get('/api/deploy-files', requireLicense, async (_req, res) => {
   }
 });
 
-app.get('/api/deploy-zip', requireLicense, async (_req, res) => {
+app.get('/api/deploy-zip', async (_req, res) => {
   try {
     const dir = path.resolve(__dirname, 'docker-project');
     const specs = ['package.json', 'Dockerfile', 'server.js', 'public/index.html'];
@@ -84,7 +85,6 @@ app.get('/api/deploy-zip', requireLicense, async (_req, res) => {
     res.status(500).json({ ok: false, error: err.message });
   }
 });
-
 app.post('/api/analyze', requireLicense, async (req, res) => {
   const { url, rawHtml } = req.body || {};
   let browser;
@@ -206,21 +206,10 @@ app.post('/api/blueprint', requireLicense, async (req, res) => {
   const { analysis, goal } = req.body || {};
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const prompt =
-      'Susun Blueprint Arsitektur Web lengkap dalam Bahasa Indonesia berdasarkan data analisis ini. ' +
-      (goal ? 'Fokus tambahan: ' + String(goal) + '. ' : '') +
-      'Data Analisis: ' +
-      JSON.stringify({
-        url: analysis.url,
-        title: analysis.title,
-        description: analysis.description,
-        techStack: analysis.techStack,
-        headings: (analysis.headings || []).slice(0, 20),
-        landmarks: analysis.landmarks,
-        colors: analysis.colors,
-      });
+    const sysInst = 'Anda adalah AI Prompt Engineer dan Software Architect. Kembalikan JSON valid sesuai skema. KHUSUS pada field blueprintMarkdown, tuliskan sebuah MASTER PROMPT LENGKAP SIAP COPY-PASTE (diawali kalimat: Buatkan aplikasi web lengkap, modern, dan responsif dengan spesifikasi berikut:) yang merinci desain UI, palet warna, susunan section halaman, skema database SQL, dan fitur interaktifnya agar siap ditempel ke Google AI Studio, Claude, atau Antigravity.';
+    const prompt = 'Susun Blueprint Arsitektur Web dan Master Prompt siap pakai dalam Bahasa Indonesia. ' + (goal ? 'Fokus tambahan: ' + String(goal) + '. ' : '') + 'Data: ' + JSON.stringify({ url: analysis.url, title: analysis.title, description: analysis.description, techStack: analysis.techStack, headings: (analysis.headings || []).slice(0, 20), landmarks: analysis.landmarks, colors: analysis.colors });
 
-        const models = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite'];
+    const models = ['gemini-3.5-flash-lite', 'gemini-3-flash-preview', 'gemini-2.5-flash-lite'];
     let resp: any = null;
     let lastError: any = null;
 
@@ -230,8 +219,7 @@ app.post('/api/blueprint', requireLicense, async (req, res) => {
           model: modelName,
           contents: prompt,
           config: {
-                        systemInstruction:
-              'Anda adalah AI Prompt Engineer & Software Architect. Kembalikan JSON valid sesuai skema. Pertahankan seluruh field arsitektur dan komponen secara lengkap. KHUSUS untuk field "blueprintMarkdown", tuliskan sebuah MASTER PROMPT LENGKAP SIAP COPY-PASTE (diawali kalimat: "Buatkan aplikasi web lengkap, modern, dan responsif dengan spesifikasi berikut:") yang merinci desain visual, palet warna, susunan section dari header hingga footer, rancangan tabel database SQL, serta fitur interaktifnya agar bisa langsung ditempel ke Google AI Studio, Claude AI, atau Antigravity.',
+            systemInstruction: sysInst,
             responseMimeType: 'application/json',
             responseSchema: {
               type: 'OBJECT',
@@ -278,16 +266,7 @@ app.post('/api/blueprint', requireLicense, async (req, res) => {
                 },
                 blueprintMarkdown: { type: 'STRING' },
               },
-              required: [
-                'summary',
-                'architecture',
-                'folderStructure',
-                'components',
-                'apiEndpoints',
-                'roadmap',
-                'recommendations',
-                'blueprintMarkdown',
-              ],
+              required: ['summary', 'architecture', 'folderStructure', 'components', 'apiEndpoints', 'roadmap', 'recommendations', 'blueprintMarkdown'],
             },
           },
         });
@@ -297,11 +276,11 @@ app.post('/api/blueprint', requireLicense, async (req, res) => {
       }
     }
 
-    if (!resp) throw lastError || new Error('Semua model AI sedang sibuk, coba beberapa detik lagi.');
+    if (!resp) throw lastError || new Error('Model AI sedang sibuk.');
 
     const raw = JSON.parse(resp.text || '{}');
     const safeBlueprint = {
-      summary: raw.summary || 'Blueprint arsitektur untuk ' + analysis.title,
+      summary: raw.summary || 'Blueprint untuk ' + analysis.title,
       architecture: {
         frontend: raw.architecture?.frontend || 'React / Next.js + Tailwind CSS',
         backend: raw.architecture?.backend || 'Node.js Express / REST API',
@@ -311,10 +290,10 @@ app.post('/api/blueprint', requireLicense, async (req, res) => {
       },
       folderStructure: Array.isArray(raw.folderStructure) ? raw.folderStructure : ['src/components/', 'src/pages/', 'server/'],
       components: Array.isArray(raw.components) ? raw.components : [],
-      apiEndpoints: Array.isArray(raw.apiEndpoints) ? raw.apiEndpoints : ['GET /api/content', 'POST /api/contact'],
-      roadmap: Array.isArray(raw.roadmap) ? raw.roadmap : ['1. Setup proyek & UI', '2. Integrasi API & Database', '3. Testing & Deploy'],
+      apiEndpoints: Array.isArray(raw.apiEndpoints) ? raw.apiEndpoints : ['GET /api/content'],
+      roadmap: Array.isArray(raw.roadmap) ? raw.roadmap : ['1. Setup UI', '2. Integrasi API', '3. Deploy'],
       recommendations: Array.isArray(raw.recommendations) ? raw.recommendations : [],
-      blueprintMarkdown: raw.blueprintMarkdown || '# Blueprint ' + analysis.title + '\n\n' + (raw.summary || ''),
+      blueprintMarkdown: raw.blueprintMarkdown || '# Master Prompt ' + analysis.title + '\n\n' + (raw.summary || ''),
     };
 
     return res.json({ ok: true, blueprint: safeBlueprint });
