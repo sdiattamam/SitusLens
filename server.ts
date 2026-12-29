@@ -206,15 +206,107 @@ app.post('/api/blueprint', requireLicense, async (req, res) => {
   const { analysis, goal } = req.body || {};
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const prompt = 'Buat Blueprint Arsitektur Web, skema database SQL, dan prompt siap pakai untuk AI Studio/Claude dalam JSON (fields: summary, architecture {frontend, backend, styling, dataLayer, deployment}, folderStructure [], components [{name, purpose, layer, priority}], apiEndpoints [], roadmap [], recommendations [{category, finding, action}], blueprintMarkdown). Data: ' + JSON.stringify({ url: analysis.url, title: analysis.title, techStack: analysis.techStack, headings: analysis.headings, goal });
+    const prompt =
+      'Susun Blueprint Arsitektur Web lengkap dalam Bahasa Indonesia berdasarkan data analisis ini. ' +
+      (goal ? 'Fokus tambahan: ' + String(goal) + '. ' : '') +
+      'Data Analisis: ' +
+      JSON.stringify({
+        url: analysis.url,
+        title: analysis.title,
+        description: analysis.description,
+        techStack: analysis.techStack,
+        headings: (analysis.headings || []).slice(0, 20),
+        landmarks: analysis.landmarks,
+        colors: analysis.colors,
+      });
+
     const resp = await ai.models.generateContent({
       model: 'gemini-3.5-flash-lite',
       contents: prompt,
-      config: { responseMimeType: 'application/json' },
+      config: {
+        systemInstruction:
+          'Anda adalah principal software architect. Kembalikan JSON valid sesuai skema yang diminta. Pada field blueprintMarkdown, tulis dokumen spesifikasi lengkap beserta rancangan database SQL dan prompt siap pakai untuk Google AI Studio / Claude.',
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            summary: { type: 'STRING' },
+            architecture: {
+              type: 'OBJECT',
+              properties: {
+                frontend: { type: 'STRING' },
+                backend: { type: 'STRING' },
+                styling: { type: 'STRING' },
+                dataLayer: { type: 'STRING' },
+                deployment: { type: 'STRING' },
+              },
+              required: ['frontend', 'backend', 'styling', 'dataLayer', 'deployment'],
+            },
+            folderStructure: { type: 'ARRAY', items: { type: 'STRING' } },
+            components: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  name: { type: 'STRING' },
+                  purpose: { type: 'STRING' },
+                  layer: { type: 'STRING' },
+                  priority: { type: 'STRING' },
+                },
+                required: ['name', 'purpose', 'layer', 'priority'],
+              },
+            },
+            apiEndpoints: { type: 'ARRAY', items: { type: 'STRING' } },
+            roadmap: { type: 'ARRAY', items: { type: 'STRING' } },
+            recommendations: {
+              type: 'ARRAY',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  category: { type: 'STRING' },
+                  finding: { type: 'STRING' },
+                  action: { type: 'STRING' },
+                },
+                required: ['category', 'finding', 'action'],
+              },
+            },
+            blueprintMarkdown: { type: 'STRING' },
+          },
+          required: [
+            'summary',
+            'architecture',
+            'folderStructure',
+            'components',
+            'apiEndpoints',
+            'roadmap',
+            'recommendations',
+            'blueprintMarkdown',
+          ],
+        },
+      },
     });
-    return res.json({ ok: true, blueprint: JSON.parse(resp.text || '{}') });
+
+    const raw = JSON.parse(resp.text || '{}');
+    const safeBlueprint = {
+      summary: raw.summary || 'Blueprint arsitektur untuk ' + analysis.title,
+      architecture: {
+        frontend: raw.architecture?.frontend || 'React / Next.js + Tailwind CSS',
+        backend: raw.architecture?.backend || 'Node.js Express / REST API',
+        styling: raw.architecture?.styling || 'Tailwind CSS Responsive',
+        dataLayer: raw.architecture?.dataLayer || 'PostgreSQL / MySQL',
+        deployment: raw.architecture?.deployment || 'Docker Container / Cloud',
+      },
+      folderStructure: Array.isArray(raw.folderStructure) ? raw.folderStructure : ['src/components/', 'src/pages/', 'server/'],
+      components: Array.isArray(raw.components) ? raw.components : [],
+      apiEndpoints: Array.isArray(raw.apiEndpoints) ? raw.apiEndpoints : ['GET /api/content', 'POST /api/contact'],
+      roadmap: Array.isArray(raw.roadmap) ? raw.roadmap : ['1. Setup proyek & UI', '2. Integrasi API & Database', '3. Testing & Deploy'],
+      recommendations: Array.isArray(raw.recommendations) ? raw.recommendations : [],
+      blueprintMarkdown: raw.blueprintMarkdown || '# Blueprint ' + analysis.title + '\n\n' + (raw.summary || ''),
+    };
+
+    return res.json({ ok: true, blueprint: safeBlueprint });
   } catch (err: any) {
-    return res.status(502).json({ ok: false, error: err.message });
+    return res.status(502).json({ ok: false, error: err.message || 'Gagal memproses AI.' });
   }
 });
 
