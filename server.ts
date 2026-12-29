@@ -230,8 +230,8 @@ app.post('/api/blueprint', requireLicense, async (req, res) => {
           model: modelName,
           contents: prompt,
           config: {
-            systemInstruction:
-              'Anda adalah principal software architect. Kembalikan JSON valid sesuai skema yang diminta. Pada field blueprintMarkdown, tulis dokumen spesifikasi lengkap beserta rancangan database SQL dan prompt siap pakai untuk Google AI Studio / Claude.',
+                        systemInstruction:
+              'Anda adalah AI Prompt Engineer & Software Architect. Kembalikan JSON valid sesuai skema. Pertahankan seluruh field arsitektur dan komponen secara lengkap. KHUSUS untuk field "blueprintMarkdown", tuliskan sebuah MASTER PROMPT LENGKAP SIAP COPY-PASTE (diawali kalimat: "Buatkan aplikasi web lengkap, modern, dan responsif dengan spesifikasi berikut:") yang merinci desain visual, palet warna, susunan section dari header hingga footer, rancangan tabel database SQL, serta fitur interaktifnya agar bisa langsung ditempel ke Google AI Studio, Claude AI, atau Antigravity.',
             responseMimeType: 'application/json',
             responseSchema: {
               type: 'OBJECT',
